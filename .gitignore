@@ -1,0 +1,8 @@
+.venv/
+voices/
+samples/
+.claude/
+__pycache__/
+*.png
+*.mp3
+*.wav

@@ -1,0 +1,20 @@
+PY      ?= $(shell command -v python3.11 || command -v python3.12 || command -v python3.10 || echo python3)
+VENV    := .venv
+VOICE   ?= vieneu
+
+.PHONY: install run
+
+# make install : set up everything after cloning (macOS, needs Homebrew)
+install:
+	@command -v brew >/dev/null || { echo "Install Homebrew first: https://brew.sh"; exit 1; }
+	brew install tesseract tesseract-lang poppler
+	$(PY) -m venv $(VENV)
+	$(VENV)/bin/pip install -q --upgrade pip
+	$(VENV)/bin/pip install -q pypdf edge-tts vieneu soundfile
+	@echo "Done. Try: make run PDF=book.pdf"
+
+# make run PDF=book.pdf [VOICE=vieneu|male|female|offline] [SHARD=1/2]
+run:
+	@test -n "$(PDF)" || { echo "usage: make run PDF=book.pdf [VOICE=vieneu|male|female|offline]"; exit 1; }
+	@test -x $(VENV)/bin/python || { echo "Run 'make install' first"; exit 1; }
+	$(VENV)/bin/python pdf2audio.py "$(PDF)" $(VOICE)
