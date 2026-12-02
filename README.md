@@ -11,7 +11,7 @@ Turn a PDF book into an audiobook. Works with Vietnamese and English, scanned or
 
 Default voice: a natural male Vietnamese voice ("Thiện Minh", from [VieNeu-TTS](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo)). It runs on your computer, so no internet is needed after install.
 
-## Install (Mac, needs [Homebrew](https://brew.sh))
+## Install (any Mac, nothing needed first)
 
 ```bash
 git clone https://github.com/seansg22/tsnh-pdf-to-audio.git
@@ -19,7 +19,7 @@ cd tsnh-pdf-to-audio
 make install
 ```
 
-This also downloads the voice (about 600 MB, one time).
+This installs everything for you: Homebrew, Python, the text reader (OCR), the voice (about 600 MB, one time) and the Claude app. It may ask for your Mac password.
 
 ![make install](docs/install.png)
 
@@ -31,7 +31,7 @@ make run PDF=path/to/book.pdf
 
 It asks you two questions:
 
-- Use Claude to proofread the text? (better quality for scanned books, uses your Claude usage)
+- Use Claude to proofread the text? (better quality for scanned books, uses your Claude usage). If Claude is not installed or signed in, it shows a warning and carries on. To sign in, run `claude` once.
 - Run in parallel? (faster, but your computer works harder)
 
 When it finishes, it shows where the text and audio files are.

@@ -136,15 +136,21 @@ def proofread(text):
         res = []
         for o in ex.map(fix, chunks):
             res.append(o); done += 1; print(f"proofread {done}/{len(chunks)}", flush=True)
+    if "".join(res) == text.strip() + "\n\n" or all(o is c for o, c in zip(res, chunks)):
+        print("WARNING: Claude did not return anything (not signed in? run 'claude' once). Text left as is.")
     return "".join(res)
 
 def prepare(src):
-    """Offer to proofread the text with Claude (once, before any audio work)."""
+    """Offer to proofread the text with Claude (once, before any audio work). Never fails the run."""
     fixed = src.with_suffix(".fixed.txt")
-    if not fixed.exists() and src.suffix.lower() == ".pdf" and shutil.which("claude") and (os.environ.get("PROOFREAD") or sys.stdin.isatty()):
-        ans = os.environ.get("PROOFREAD") or input("Use Claude (Haiku) to proofread the text first? Better quality, uses your Claude usage. [y/N] ")
-        if ans.strip().lower().startswith("y"):
-            fixed.write_text(proofread(clean(get_text(src))), encoding="utf-8")
+    if fixed.exists() or src.suffix.lower() != ".pdf" or not (os.environ.get("PROOFREAD") or sys.stdin.isatty()): return
+    ans = os.environ.get("PROOFREAD") or input("Use Claude (Haiku) to proofread the text first? Better quality, uses your Claude usage. [y/N] ")
+    if not ans.strip().lower().startswith("y"): return
+    os.environ["PATH"] += os.pathsep + str(Path.home() / ".local" / "bin")
+    if not shutil.which("claude"):
+        print("WARNING: Claude CLI is not installed (run 'make install'). Skipping proofreading."); return
+    try: fixed.write_text(proofread(clean(get_text(src))), encoding="utf-8")
+    except Exception as e: print(f"WARNING: proofreading failed ({e}). Skipping."); fixed.unlink(missing_ok=True)
 
 def report(src):
     """Print where the text and audio ended up."""
