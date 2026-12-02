@@ -11,6 +11,8 @@ install:
 	$(PY) -m venv $(VENV)
 	$(VENV)/bin/pip install -q --upgrade pip
 	$(VENV)/bin/pip install -q pypdf edge-tts vieneu soundfile
+	@echo "Downloading voice model (~600 MB, one time)..."
+	$(VENV)/bin/python -c "from vieneu import Vieneu; Vieneu()"
 	@echo "Done. Try: make run PDF=book.pdf"
 
 # make run PDF=book.pdf [VOICE=vieneu|male|female|offline] [SHARD=1/2]

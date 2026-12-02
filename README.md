@@ -10,12 +10,12 @@ Turns a PDF (text or scanned) into an audiobook, one mp3 per chapter. Vietnamese
 4. Speak each piece with a TTS voice, add a pause after each one.
 5. Join the pieces into `<name>_audio/00.mp3, 01.mp3, ...`.
 
-Voices: `vieneu` (offline, male "Thiện Minh", default), `male` / `female` (Microsoft Edge voices, online), `offline` (macOS `say`).
+Voices: `vieneu` ([VieNeu-TTS v3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo), offline, male "Thiện Minh", default; model ~600 MB, downloaded by `make install`), `male` / `female` (Microsoft Edge voices, online), `offline` (macOS `say`).
 
 ## Install (macOS, needs Homebrew)
 
 ```bash
-git clone <repo> && cd pdf-to-audio
+git clone https://github.com/seansg22/tsnh-pdf-to-audio.git && cd tsnh-pdf-to-audio
 make install
 ```
 
