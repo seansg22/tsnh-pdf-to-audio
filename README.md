@@ -48,7 +48,7 @@ The [examples](examples) folder has a small sample:
 
 - [book.pdf](examples/book.pdf): the input
 - [book.txt](examples/book.txt): the text read from it
-- [book.mp3](examples/book.mp3): the audio
+- [book.mp3](examples/book.mp3): the audio ([click to play in your browser](https://github.com/seansg22/tsnh-pdf-to-audio/raw/main/examples/book.mp3))
 
 ## Tip: scanned books
 
