@@ -117,8 +117,46 @@ def get_text(src):
     txt.write_text(text, encoding="utf-8")
     return text
 
+def proofread(text):
+    """Ask Claude Haiku (via the `claude` CLI) to fix OCR errors using ocr-rules.md. Chunks run in parallel; a failed chunk stays as is."""
+    from concurrent.futures import ThreadPoolExecutor
+    rules = (Path(__file__).parent / "ocr-rules.md").read_text(encoding="utf-8")
+    chunks, buf = [], ""
+    for para in re.split(r"\n\s*\n", text):
+        if len(buf) + len(para) > 15000 and buf: chunks.append(buf); buf = ""
+        buf += para + "\n\n"
+    chunks.append(buf)
+    def fix(c):
+        prompt = f"{rules}\n\nProofread the text below following these rules. Output ONLY the cleaned text, no comments.\n\n{c}"
+        r = subprocess.run(["claude", "-p", "--model", "haiku", "--tools", "", "--no-session-persistence"], input=prompt, capture_output=True, text=True)
+        out = r.stdout.strip()
+        return out + "\n\n" if r.returncode == 0 and len(out) > len(c) * 0.3 else c  # ponytail: tiny output = refusal/error, keep original
+    done = 0
+    with ThreadPoolExecutor(4) as ex:
+        res = []
+        for o in ex.map(fix, chunks):
+            res.append(o); done += 1; print(f"proofread {done}/{len(chunks)}", flush=True)
+    return "".join(res)
+
+def prepare(src):
+    """Offer to proofread the text with Claude (once, before any audio work)."""
+    fixed = src.with_suffix(".fixed.txt")
+    if not fixed.exists() and src.suffix.lower() == ".pdf" and shutil.which("claude") and (os.environ.get("PROOFREAD") or sys.stdin.isatty()):
+        ans = os.environ.get("PROOFREAD") or input("Use Claude (Haiku) to proofread the text first? Better quality, uses your Claude usage. [y/N] ")
+        if ans.strip().lower().startswith("y"):
+            fixed.write_text(proofread(clean(get_text(src))), encoding="utf-8")
+
+def report(src):
+    """Print where the text and audio ended up."""
+    fixed, d = src.with_suffix(".fixed.txt"), src.with_name(src.stem + "_audio")
+    txt = src if src.suffix.lower() == ".txt" else fixed if fixed.exists() else src.with_suffix(".txt")
+    if txt.exists(): print("Text :", txt.resolve())
+    if d.exists(): print("Audio:", d.resolve(), f"({len(list(d.glob('*.*3')) + list(d.glob('*.m4a')))} files)")
+    elif src.with_suffix(".mp3").exists(): print("Audio:", src.with_suffix(".mp3").resolve())
+
 async def main(src, voice):
     fixed = src.with_suffix(".fixed.txt")  # optional hand/LLM-corrected text wins over auto cleanup
+    prepare(src)
     text = fixed.read_text(encoding="utf-8") if fixed.exists() else clean(get_text(src))
     if not text.strip(): sys.exit("no text found")
     if voice in (None, "male", "female"):
@@ -184,4 +222,16 @@ async def main(src, voice):
 
 if len(sys.argv) not in (2, 3) or not sys.argv[1].lower().endswith((".pdf", ".txt")):
     sys.exit(__doc__)
-asyncio.run(main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None))
+src, voice = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None
+if not SHARD and sys.stdin.isatty():
+    prepare(src); os.environ["PROOFREAD"] = "n"  # ask once, up front
+if voice and voice.startswith("vieneu") and not SHARD and sys.stdin.isatty():
+    cpu = os.cpu_count() or 4
+    ans = os.environ.get("WORKERS") or input(f"Run in parallel? Faster, but heavier on your computer. Workers 1-{cpu} (Enter = 1): ")
+    n = min(int(ans), cpu) if ans.strip().isdigit() else 1
+    if n > 1:
+        env = dict(os.environ, OMP_NUM_THREADS=str(max(1, cpu // n)))
+        for p in [subprocess.Popen([sys.executable, __file__, sys.argv[1], voice], env=dict(env, SHARD=f"{k}/{n}")) for k in range(n)]: p.wait()
+        report(src); sys.exit()
+asyncio.run(main(src, voice))
+if not SHARD: report(src)

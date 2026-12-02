@@ -6,3 +6,5 @@ __pycache__/
 *.png
 *.mp3
 *.wav
+!examples/*
+!docs/*

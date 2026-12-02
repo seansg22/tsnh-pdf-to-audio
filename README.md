@@ -1,34 +1,55 @@
 # pdf-to-audio
 
-Turns a PDF (text or scanned) into an audiobook, one mp3 per chapter. Vietnamese and English.
+Turn a PDF book into an audiobook. Works with Vietnamese and English, scanned or normal PDFs. You get one mp3 per chapter.
 
 ## How it works
 
-1. Read the PDF text (OCR with tesseract if it is scanned).
-2. Clean the text (page numbers, broken words).
-3. (Optional, for scanned books) Claude Haiku proofreads the OCR text using `ocr-rules.md`: fixes misread words from context and removes non-story parts (headers, index, footnotes).
-4. Split into chapters, then into short pieces at `, . ? !` and line breaks.
-5. Speak each piece with a TTS voice, add a pause after each one.
-6. Join the pieces into `<name>_audio/00.mp3, 01.mp3, ...`.
+1. Reads the text from your PDF (scanned pages are read with OCR).
+2. Optional: Claude fixes reading mistakes and removes page numbers, headers and other non-story parts.
+3. Reads the text aloud, with short pauses at commas, full stops and line breaks.
+4. Saves the audio, one file per chapter.
 
-Voices: `vieneu` ([VieNeu-TTS v3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo), offline, male "Thiện Minh", default; model ~600 MB, downloaded by `make install`), `male` / `female` (Microsoft Edge voices, online), `offline` (macOS `say`).
+Default voice: a natural male Vietnamese voice ("Thiện Minh", from [VieNeu-TTS](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo)). It runs on your computer, so no internet is needed after install.
 
-## Install (macOS, needs Homebrew)
+## Install (Mac, needs [Homebrew](https://brew.sh))
 
 ```bash
-git clone https://github.com/seansg22/tsnh-pdf-to-audio.git && cd tsnh-pdf-to-audio
+git clone https://github.com/seansg22/tsnh-pdf-to-audio.git
+cd tsnh-pdf-to-audio
 make install
 ```
+
+This also downloads the voice (about 600 MB, one time).
+
+![make install](docs/install.png)
 
 ## Run
 
 ```bash
-make run PDF=~/Downloads/book.pdf
-make run PDF=~/Downloads/book.pdf VOICE=female
+make run PDF=path/to/book.pdf
 ```
 
-Output goes next to the PDF. Re-running skips chapters already done.
+It asks you two questions:
 
-## Optional: better text for scanned books
+- Use Claude to proofread the text? (better quality for scanned books, uses your Claude usage)
+- Run in parallel? (faster, but your computer works harder)
 
-Step 3 is not automatic. Give the OCR text (`<name>.txt`) to Claude (Haiku is enough) with the rules in `ocr-rules.md`, save the result as `<name>.fixed.txt` next to the PDF. The tool uses it automatically.
+When it finishes, it shows where the text and audio files are.
+
+![make run](docs/run.png)
+
+Other voices: add `VOICE=female`, `VOICE=male` (online voices) or `VOICE=offline`.
+
+If you stop halfway, run the same command again. Finished chapters are skipped.
+
+## Example
+
+The [examples](examples) folder has a small sample:
+
+- [book.pdf](examples/book.pdf): the input
+- [book.txt](examples/book.txt): the text read from it
+- [book.mp3](examples/book.mp3): the audio
+
+## Tip: scanned books
+
+For the best result, let Claude proofread (answer `y` to the first question). The proofreading rules are in [ocr-rules.md](ocr-rules.md). You can edit them to fit your book.
